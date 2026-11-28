@@ -1,0 +1,27 @@
+#!/bin/sh
+# Docker is deliberately not started at boot. Enable it from Settings when needed.
+DAEMON=dockerd
+PIDFILE=/var/run/dockerd.pid
+DOCKERD_ARGS="--host=unix:///var/run/docker.sock --data-root=/data/docker --storage-driver=overlay2"
+case "$1" in
+  start)
+    [ -f /data/tern/ultra-low-power ] && exit 0
+    [ -f /data/tern/enable-docker ] || exit 0
+    mkdir -p /data/docker /var/run
+    if pidof dockerd >/dev/null 2>&1; then exit 0; fi
+    printf 'Starting Docker Engine: '
+    start-stop-daemon --start --background --make-pidfile --pidfile "$PIDFILE" \
+      --exec /usr/bin/dockerd -- $DOCKERD_ARGS
+    rc=$?; [ "$rc" -eq 0 ] && echo OK || echo FAIL
+    exit "$rc"
+    ;;
+  stop)
+    printf 'Stopping Docker Engine: '
+    start-stop-daemon --stop --pidfile "$PIDFILE" --exec /usr/bin/dockerd
+    rc=$?; [ "$rc" -eq 0 ] && echo OK || echo FAIL
+    rm -f "$PIDFILE"
+    exit "$rc"
+    ;;
+  restart) "$0" stop; "$0" start ;;
+  *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac

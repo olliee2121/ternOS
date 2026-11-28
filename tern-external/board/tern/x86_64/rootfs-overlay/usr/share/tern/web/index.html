@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>TernOS Control Center</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <div id="loginScreen" class="login-screen hidden">
+    <form id="loginForm" class="login-card">
+      <div class="brand-mark">T</div>
+      <p class="eyebrow">TERNOS SYSTEM</p>
+      <h1>Welcome back.</h1>
+      <p class="muted">Sign in to manage your storage, apps and virtual machines.</p>
+      <label for="loginPassword">Administrator password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required>
+      <button class="button primary wide" type="submit">Unlock control center</button>
+      <p id="loginError" class="error" role="alert"></p>
+      <p class="tiny muted">First boot password is shown on the NAS console. Replace it in Settings after signing in.</p>
+    </form>
+  </div>
+
+  <div id="appShell" class="shell hidden">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">T</div><div><strong>TernOS</strong><small>NAS + virtualisation</small></div></div>
+      <div class="side-label">WORKSPACE</div>
+      <nav id="mainNav" aria-label="Main navigation">
+        <button class="nav-link active" data-view="overview"><span class="nav-icon">◫</span>Overview</button>
+        <button class="nav-link" data-view="apps"><span class="nav-icon">▦</span>Applications</button>
+        <button class="nav-link" data-view="vms"><span class="nav-icon">▣</span>Virtual machines</button>
+        <button class="nav-link" data-view="files"><span class="nav-icon">▤</span>Files & storage</button>
+        <button class="nav-link" data-view="settings"><span class="nav-icon">⚙</span>Settings</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="connection"><span class="status-dot"></span><span>Secure session</span></div>
+        <button class="nav-link" id="logoutButton"><span class="nav-icon">↪</span>Sign out</button>
+        <small class="sidebar-version">TernOS 0.1.0 · early build</small>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div><p class="eyebrow" id="crumb">SYSTEM / OVERVIEW</p><h1 id="pageTitle">Overview</h1></div>
+        <div class="top-actions"><span class="host-pill"><span class="status-dot"></span><span id="hostName">Connecting…</span></span><button class="icon-button" id="refreshButton" title="Refresh data" aria-label="Refresh data">↻</button></div>
+      </header>
+
+      <section class="view active" id="view-overview">
+        <div class="welcome-row"><div><h2>Your server at a glance.</h2><p class="muted">A calm overview of the things running on TernOS.</p></div><div class="updated" id="lastUpdated">Waiting for first update</div></div><div class="warning-card hidden" id="persistentWarning"><strong>Temporary storage active</strong><p>No disk labelled <code>TERN_DATA</code> is mounted. Files, credentials, Docker data and VM disks may disappear after reboot.</p></div>
+        <div class="widget-grid" id="widgetGrid">
+          <article class="widget metric-widget" data-widget="memory"><div class="widget-heading"><span>MEMORY</span><span class="widget-symbol">◌</span></div><div class="metric-value" id="memoryValue">—</div><div class="meter"><span id="memoryMeter"></span></div><small id="memoryDetail" class="muted">Waiting for system data</small></article>
+          <article class="widget metric-widget" data-widget="storage"><div class="widget-heading"><span>SHARE STORAGE</span><span class="widget-symbol">▤</span></div><div class="metric-value" id="storageValue">—</div><div class="meter"><span id="storageMeter"></span></div><small id="storageDetail" class="muted">/data/shares</small></article>
+          <article class="widget metric-widget" data-widget="containers"><div class="widget-heading"><span>CONTAINERS</span><span class="widget-symbol">▦</span></div><div class="metric-value" id="containerValue">0</div><small class="muted">Docker containers known to the engine</small><button class="text-action" data-go="apps">Manage applications →</button></article>
+          <article class="widget metric-widget" data-widget="vms"><div class="widget-heading"><span>VIRTUAL MACHINES</span><span class="widget-symbol">▣</span></div><div class="metric-value" id="vmValue">0</div><small class="muted" id="kvmDetail">Checking hardware acceleration</small><button class="text-action" data-go="vms">Manage virtual machines →</button></article>
+        </div>
+        <div class="dashboard-columns">
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">QUICK ACTIONS</p><h3>Common tasks</h3></div></div><div class="quick-grid"><button class="quick-action" data-go="files"><span>▤</span><strong>Browse files</strong><small>Open shared storage</small></button><button class="quick-action" data-go="apps"><span>▦</span><strong>Deploy an app</strong><small>Use a Compose stack</small></button><button class="quick-action" data-go="vms"><span>▣</span><strong>Create a VM</strong><small>Allocate CPU and memory</small></button><button class="quick-action" data-go="settings"><span>⚙</span><strong>System settings</strong><small>Services and security</small></button></div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">SYSTEM</p><h3>Host details</h3></div><span class="tag" id="kvmTag">KVM CHECK</span></div><div class="detail-list"><div><span>Hostname</span><strong id="detailHost">—</strong></div><div><span>Agent runtime</span><strong id="detailRuntime">—</strong></div><div><span>Uptime</span><strong id="detailUptime">—</strong></div><div><span>Hardware virtualisation</span><strong id="detailKvm">—</strong></div></div></article>
+        </div>
+        <article class="panel widget-settings"><div class="panel-heading"><div><p class="eyebrow">PERSONALISE</p><h3>Dashboard widgets</h3></div><span class="muted tiny">Choose what appears above</span></div><div class="widget-toggles"><label><input type="checkbox" data-toggle-widget="memory" checked> Memory</label><label><input type="checkbox" data-toggle-widget="storage" checked> Storage</label><label><input type="checkbox" data-toggle-widget="containers" checked> Containers</label><label><input type="checkbox" data-toggle-widget="vms" checked> Virtual machines</label></div></article>
+      </section>
+
+      <section class="view" id="view-apps">
+        <div class="section-intro"><div><h2>Applications</h2><p class="muted">Deploy and manage multiple Docker applications using Compose.</p></div><span class="tag">OCI + COMPOSE</span></div>
+        <div class="dashboard-columns apps-columns">
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">RUNNING SERVICES</p><h3>Containers</h3></div><button class="button subtle small" id="reloadApps">Refresh</button></div><div id="containerList" class="empty-state">Loading Docker engine…</div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">REGISTRY</p><h3>Find an image</h3></div><span class="tag">DOCKER HUB</span></div><div class="inline-search"><input id="registryQuery" placeholder="Search nginx, postgres, redis…"><button class="button primary" id="registrySearch">Search</button></div><div id="registryResults" class="result-list"><p class="muted tiny">Search Docker Hub to find published container images.</p></div><div class="divider"></div><label for="pullImage">Pull image by name</label><div class="inline-search"><input id="pullImage" placeholder="nginx:latest"><button class="button subtle" id="pullButton">Pull</button></div></article>
+        </div>
+        <article class="panel compose-panel"><div class="panel-heading"><div><p class="eyebrow">APP DEPLOYMENT</p><h3>New Compose stack</h3><p class="muted tiny">One stack can contain several connected containers and volumes.</p></div><span class="tag">MULTI-CONTAINER</span></div><div class="form-row"><div><label for="appName">Stack name</label><input id="appName" maxlength="48" placeholder="my-service"></div></div><p class="muted tiny">To choose a Compose YAML file from your computer, use TernOS Connect → Apps. This local page keeps a text editor for small manual changes.</p><label for="composeText">compose.yaml</label><textarea id="composeText" spellcheck="false" rows="12">services:
+  web:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+</textarea><div class="form-actions"><button class="button primary" id="deployStack">Deploy stack</button><button class="button subtle" id="clearCompose">Clear editor</button><span class="muted tiny">Paste Compose YAML here. To import a YAML file from your computer, use TernOS Connect → Apps.</span></div><pre class="output hidden" id="appOutput"></pre></article>
+        <div class="note-card"><strong>Compatibility note</strong><p>Docker Hub and OCI-compatible registries work with regular images. Compose applications from CasaOS or OpenMediaVault can be imported when they use standard Compose syntax. Unraid XML templates and TrueNAS Helm/Kubernetes catalogs need conversion and are not directly executable here.</p></div>
+      </section>
+
+      <section class="view" id="view-vms">
+        <div class="section-intro"><div><h2>Virtual machines</h2><p class="muted">Create several guests and run them side by side with QEMU/KVM.</p></div><span class="tag" id="vmAcceleration">ACCELERATION CHECK</span></div>
+        <div class="dashboard-columns vm-columns">
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">VIRTUALISATION</p><h3>VM inventory</h3></div><button class="button subtle small" id="reloadVMs">Refresh</button></div><div id="vmList" class="empty-state">Loading virtual machines…</div></article>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">NEW GUEST</p><h3>Create a virtual machine</h3></div></div><form id="createVMForm" class="stack-form"><label>VM name<input id="vmName" required maxlength="48" placeholder="test-linux"></label><div class="two-fields"><label>Memory (MiB)<input id="vmMemory" type="number" min="256" max="65536" value="2048"></label><label>CPU cores<input id="vmCpus" type="number" min="1" max="32" value="2"></label></div><label>Disk size (GiB)<input id="vmDisk" type="number" min="1" max="4096" value="32"></label><label>Installer ISO path (optional)<input id="vmISO" placeholder="ubuntu-server.iso"><small class="muted">Choose an uploaded ISO below. Guests use NAT networking by default.</small></label><p class="muted tiny">To import an ISO from this computer or download one from a URL, open TernOS Connect → Virtual machines. This local screen can select an ISO already stored on the NAS.</p><div id="isoList" class="iso-list"><small class="muted">No ISO inventory loaded.</small></div><button class="button primary" type="submit">Create VM disk</button></form></article>
+        </div>
+        <div class="note-card"><strong>Virtualisation requirements</strong><p>For practical speed, enable Intel VT-x or AMD-V in firmware and use a CPU with KVM support. Without /dev/kvm, this build falls back to QEMU software emulation, which can be dramatically slower. VM console streaming is not included in this first cut; serial output is saved in each VM folder.</p></div>
+      </section>
+
+      <section class="view" id="view-files">
+        <div class="section-intro"><div><h2>Files & storage</h2><p class="muted">Browse the NAS share from here or mount it in your computer's file manager. Uploading files is available in TernOS Connect only.</p></div><span class="tag">SMB / CIFS</span></div>
+        <article class="panel file-panel"><div class="file-toolbar"><div class="breadcrumbs"><span>SHARES</span><strong id="filePath">/</strong></div><div class="toolbar-actions"><button class="button subtle small" id="newFolder">New folder</button><button class="button subtle small" id="reloadFiles">Refresh</button></div></div><div id="fileList" class="file-list"><p class="muted">Loading files…</p></div></article>
+        <article class="panel connection-panel"><div><p class="eyebrow">NETWORK SHARE</p><h3>Connect from another computer</h3><p class="muted">On Windows, enter this address in File Explorer. On macOS, use Finder → Go → Connect to Server. Linux file managers support the same SMB URL.</p><code id="smbAddress">\\ternos\Storage</code></div><button class="button subtle" id="copySMB">Copy address</button></article>
+        <div class="note-card"><strong>Website-managed imports</strong><p>To upload files from a computer, open the TernOS Connect website and choose this NAS. The local screen is read/manage-only for the share. VM ISO and Compose file uploads are also website-only.</p></div><div class="note-card"><strong>Storage safety</strong><p>The web file manager only exposes /data/shares. Keep VM images, container data and backups in their own directories. Do not remove a disk or filesystem while it is mounted or in use.</p></div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="section-intro"><div><h2>Settings</h2><p class="muted">Control optional services and secure this appliance.</p></div><span class="tag">SYSTEM CONTROL</span></div>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">SERVICES</p><h3>Enable or stop services</h3><p class="muted tiny">Stopped services stay idle until you turn them on.</p></div></div><div class="service-list">
+          <div class="service-row"><div><strong>Docker Engine</strong><small>OCI containers and Compose applications</small></div><label class="switch"><input type="checkbox" data-service="docker"><span></span></label></div>
+          <div class="service-row"><div><strong>SMB file sharing</strong><small>Access /data/shares from desktop file managers</small></div><label class="switch"><input type="checkbox" data-service="smb"><span></span></label></div>
+          <div class="service-row"><div><strong>SSH / SFTP</strong><small>Remote terminal and SFTP, key authentication only</small></div><label class="switch"><input type="checkbox" data-service="ssh"><span></span></label></div>
+        </div></article>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">ACCOUNT SECURITY</p><h3>Change administrator password</h3><p class="muted tiny">Use a unique password with at least 14 characters.</p></div></div><form id="passwordForm" class="stack-form narrow"><label>Current password<input id="currentPassword" type="password" autocomplete="current-password" required></label><label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="14" required></label><button class="button primary" type="submit">Update password</button></form></article>
+        <article class="panel"><div class="panel-heading"><div><p class="eyebrow">SYSTEM UTILITIES</p><h3>Power and system</h3></div></div><div class="system-actions"><button class="button subtle" id="showSystemInfo">Show system log</button><a class="button subtle" href="/manual/" target="_blank" rel="noreferrer">Documentation</a><button class="button subtle" id="rebootButton">Reboot</button><button class="button danger" id="poweroffButton">Shut down</button></div><pre id="systemLog" class="output hidden"></pre></article>
+        <div class="warning-card"><strong>Before exposing this server to the internet</strong><p>Keep the management interface on a trusted LAN or private VPN. HTTPS uses a first-boot self-signed certificate. Do not port-forward SMB, SSH or the admin interface directly to the public internet.</p></div>
+      </section>
+
+      <footer class="footer"><span>TernOS · purpose-built NAS and VM appliance</span><span>Local-first · no cloud account required</span></footer>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+</body>
+</html>

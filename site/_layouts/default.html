@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>{{ page.title | default: site.title }} · TernOS</title>
+  <meta name="description" content="{{ page.description | default: site.description | escape }}">
+  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="{{ '/' | relative_url }}"><span class="brand-mark">T</span><span><strong>TernOS</strong><small>NAS + virtualisation</small></span></a>
+    <nav><a href="{{ '/manual/' | relative_url }}">Manual</a><a href="https://github.com" id="repoLink">Source</a></nav>
+  </header>
+  <main class="content">{{ content }}</main>
+  <footer><span>TernOS · purpose-built Linux appliance</span><span>Build from source · no distro base image</span></footer>
+  <script>
+    (() => {
+      const owner = location.hostname.split('.')[0];
+      const project = location.pathname.split('/').filter(Boolean)[0] || '';
+      if (!owner || !project || owner === 'localhost') return;
+      const repo = `https://github.com/${owner}/${project}`;
+      const source = document.getElementById('repoLink');
+      if (source) source.href = repo;
+      document.querySelectorAll('[data-gh-action]').forEach(a => a.href = `${repo}/actions/workflows/${a.dataset.ghAction}`);
+      document.querySelectorAll('[data-gh-release]').forEach(a => a.href = `${repo}/releases/latest`);
+    })();
+  </script>
+</body>
+</html>

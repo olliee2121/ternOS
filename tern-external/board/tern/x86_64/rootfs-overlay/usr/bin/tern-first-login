@@ -1,0 +1,7 @@
+#!/bin/sh
+if [ -r /data/tern/first-login.txt ]; then
+  echo 'TernOS first-boot password:'
+  cat /data/tern/first-login.txt
+else
+  echo 'The first-boot password has already been rotated.'
+fi

@@ -1,0 +1,125 @@
+#!/bin/sh
+# TernOS Ultra-Low-Power mode.
+# Keeps the kernel, network and small HTTPS management agent alive. Stops optional
+# workloads and writes their previous state to the persistent data disk.
+set -eu
+DATA=/data/tern
+MODE="$DATA/ultra-low-power"
+STATE="$DATA/ultra-low-power-services"
+CPU_STATE="$DATA/ultra-low-power-cpu"
+
+is_running() { pidof "$1" >/dev/null 2>&1; }
+write_flag() { printf '%s=%s\n' "$1" "$2"; }
+
+enter_mode() {
+  [ -d "$DATA" ] || { echo "Persistent TERN_DATA storage is not mounted." >&2; exit 1; }
+  [ ! -f "$MODE" ] || { echo "Ultra-low-power mode is already active."; exit 0; }
+
+  docker_state=0; smb_state=0; ssh_state=0
+  docker_enabled=0; smb_disabled=0; ssh_enabled=0
+  is_running dockerd && docker_state=1 || true
+  is_running smbd && smb_state=1 || true
+  is_running sshd && ssh_state=1 || true
+  [ ! -f "$DATA/enable-docker" ] || docker_enabled=1
+  [ ! -f "$DATA/disable-smb" ] || smb_disabled=1
+  [ ! -f "$DATA/enable-ssh" ] || ssh_enabled=1
+
+  # Do not signal a running guest process: QEMU termination is not the same as
+  # a guest OS shutdown. The operator must stop VMs from the website first.
+  for pidfile in /data/vms/*/qemu.pid; do
+    [ -s "$pidfile" ] || continue
+    pid="$(cat "$pidfile" 2>/dev/null || true)"
+    case "$pid" in ''|*[!0-9]*) continue ;; esac
+    if kill -0 "$pid" 2>/dev/null; then
+      echo "A virtual machine is still running (PID $pid). Stop all VMs from TernOS Connect before entering ultra-low-power mode." >&2
+      exit 1
+    fi
+  done
+
+  umask 077
+  tmp="$STATE.tmp"
+  {
+    write_flag docker_running "$docker_state"
+    write_flag docker_enabled "$docker_enabled"
+    write_flag smb_running "$smb_state"
+    write_flag smb_disabled "$smb_disabled"
+    write_flag ssh_running "$ssh_state"
+    write_flag ssh_enabled "$ssh_enabled"
+  } > "$tmp"
+  mv "$tmp" "$STATE"
+  : > "$MODE"
+  chmod 600 "$MODE" "$STATE"
+
+  # Save and lower CPU governors where the platform exposes them.
+  : > "$CPU_STATE"
+  for governor in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+    [ -r "$governor" ] || continue
+    old="$(cat "$governor" 2>/dev/null || true)"
+    [ -n "$old" ] || continue
+    printf '%s=%s\n' "$governor" "$old" >> "$CPU_STATE"
+    echo powersave > "$governor" 2>/dev/null || true
+  done
+
+  if [ "$docker_state" = 1 ]; then
+    ids="$(docker ps -q 2>/dev/null || true)"
+    [ -z "$ids" ] || docker stop $ids >/dev/null 2>&1 || true
+    /etc/init.d/S60dockerd stop >/dev/null 2>&1 || true
+  fi
+  [ "$smb_state" = 0 ] || /etc/init.d/S85smb stop >/dev/null 2>&1 || true
+  [ "$ssh_state" = 0 ] || /etc/init.d/S50sshd stop >/dev/null 2>&1 || true
+
+  sync
+  echo "Ultra-low-power mode enabled. Kernel, network and TernOS management service remain active."
+}
+
+exit_mode() {
+  [ -f "$MODE" ] || { echo "Ultra-low-power mode is not active."; exit 0; }
+  docker_state=0; smb_state=0; ssh_state=0
+  docker_enabled=0; smb_disabled=0; ssh_enabled=0
+  if [ -f "$STATE" ]; then
+    while IFS='=' read -r key value; do
+      case "$key:$value" in
+        docker_running:1|docker:1) docker_state=1 ;;
+        docker_enabled:1) docker_enabled=1 ;;
+        smb_running:1|smb:1) smb_state=1 ;;
+        smb_disabled:1) smb_disabled=1 ;;
+        ssh_running:1|ssh:1) ssh_state=1 ;;
+        ssh_enabled:1) ssh_enabled=1 ;;
+      esac
+    done < "$STATE"
+  fi
+  rm -f "$MODE"
+
+  # Restore configuration flags independently from runtime state. A service that
+  # was configured on but not running before sleep remains configured on, without
+  # being started unexpectedly during wake-up.
+  if [ "$docker_enabled" = 1 ]; then : > "$DATA/enable-docker"; else rm -f "$DATA/enable-docker"; fi
+  if [ "$ssh_enabled" = 1 ]; then : > "$DATA/enable-ssh"; else rm -f "$DATA/enable-ssh"; fi
+  if [ "$smb_disabled" = 1 ]; then : > "$DATA/disable-smb"; else rm -f "$DATA/disable-smb"; fi
+
+  if [ "$docker_state" = 1 ]; then
+    /etc/init.d/S60dockerd start || echo "Docker could not be restarted; check the Docker service settings." >&2
+  fi
+  if [ "$smb_state" = 1 ]; then
+    /etc/init.d/S85smb start || echo "SMB could not be restarted; check NAS storage." >&2
+  fi
+  if [ "$ssh_state" = 1 ]; then
+    /etc/init.d/S50sshd start || echo "SSH could not be restarted." >&2
+  fi
+
+  if [ -f "$CPU_STATE" ]; then
+    while IFS='=' read -r path value; do
+      case "$path" in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor) [ -w "$path" ] && echo "$value" > "$path" 2>/dev/null || true ;; esac
+    done < "$CPU_STATE"
+  fi
+  rm -f "$STATE" "$CPU_STATE"
+  sync
+  echo "Ultra-low-power mode ended. Previously active services have been restored."
+}
+
+case "${1:-}" in
+  enter) enter_mode ;;
+  exit|quit|resume) exit_mode ;;
+  status) [ -f "$MODE" ] && echo active || echo inactive ;;
+  *) echo "Usage: $0 {enter|exit|status}" >&2; exit 2 ;;
+esac

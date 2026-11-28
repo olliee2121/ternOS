@@ -1,0 +1,16 @@
+#!/bin/sh
+# SSH/SFTP is opt-in. The dashboard starts this service only after an administrator enables it.
+case "$1" in
+  start)
+    [ -f /data/tern/ultra-low-power ] && exit 0
+    [ -f /data/tern/enable-ssh ] || exit 0
+    umask 077
+    ssh-keygen -A
+    mkdir -p /home/tern/.ssh
+    chmod 700 /home/tern/.ssh
+    /usr/sbin/sshd
+    ;;
+  stop) killall sshd 2>/dev/null || true ;;
+  restart) "$0" stop; "$0" start ;;
+  *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac

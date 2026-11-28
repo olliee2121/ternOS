@@ -1,0 +1,3 @@
+menu "TernOS packages"
+source "$BR2_EXTERNAL_TERN_PATH/package/tern-agent/Config.in"
+endmenu

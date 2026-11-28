@@ -1,0 +1,51 @@
+name: Publish TernOS documentation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'docs/manual/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the manual into the Pages site
+        run: |
+          mkdir -p site/manual
+          cp docs/manual/*.md site/manual/
+          for page in site/manual/*.md; do sed -i 's/\.md)/.html)/g' "$page"; done
+          REPOSITORY_NAME="${GITHUB_REPOSITORY#*/}"
+          sed -i "s|baseurl: \"\"|baseurl: \"/$REPOSITORY_NAME\"|" site/_config.yml
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Build static documentation
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./site
+          destination: ./_site
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    needs: build
+    steps:
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

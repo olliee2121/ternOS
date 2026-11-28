@@ -1,0 +1,29 @@
+#!/bin/sh
+# Persistent app, VM, credential and share state lives on a partition labelled TERN_DATA.
+case "$1" in
+  start)
+    mkdir -p /data
+    if grep -qE '^[^ ]+ /data ' /proc/mounts; then exit 0; fi
+    device="$(blkid -L TERN_DATA 2>/dev/null || true)"
+    if [ -n "$device" ]; then
+      fstype="$(blkid -s TYPE -o value "$device" 2>/dev/null || echo ext4)"
+      mount -t "$fstype" -o noatime "$device" /data && echo "TernOS: mounted persistent data $device ($fstype)" || echo "TernOS: failed to mount TERN_DATA volume"
+    else
+      echo 'TernOS: no TERN_DATA partition found; /data is temporary for this boot.'
+    fi
+    mkdir -p /data/tern /data/shares /data/vms /data/isos /data/docker /data/tern/ssh
+    if [ ! -s /data/tern/auth.json ] && [ ! -s /data/tern/first-login.txt ]; then
+      umask 077
+      head -c 36 /dev/urandom | base64 | tr -d '\n' > /data/tern/first-login.txt
+      chmod 600 /data/tern/first-login.txt
+    fi
+    if ! id tern >/dev/null 2>&1; then adduser -D -H -s /bin/ash tern; fi
+    mkdir -p /home/tern
+    chown tern:users /home/tern 2>/dev/null || chown tern /home/tern
+    if [ ! -e /home/tern/.ssh ]; then ln -s /data/tern/ssh /home/tern/.ssh; fi
+    chmod 0700 /data/tern/ssh
+    chown -R tern:users /data/tern/ssh 2>/dev/null || chown -R tern /data/tern/ssh
+    ;;
+  stop) ;;
+  *) echo "Usage: $0 {start|stop}"; exit 1 ;;
+esac

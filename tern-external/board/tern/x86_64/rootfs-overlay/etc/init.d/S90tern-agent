@@ -1,0 +1,41 @@
+#!/bin/sh
+DAEMON=/usr/bin/tern-agent
+PIDFILE=/var/run/tern-agent.pid
+case "$1" in
+  start)
+    mkdir -p /data/tern/tls /data/tern/apps /data/shares /data/vms /data/isos /var/log/tern
+    chmod 700 /data/tern /data/tern/tls
+    if [ ! -s /data/tern/auth.json ] && [ ! -s /data/tern/first-login.txt ]; then
+      umask 077
+      head -c 36 /dev/urandom | base64 | tr -d '\n' > /data/tern/first-login.txt
+      chmod 600 /data/tern/first-login.txt
+    fi
+    if [ ! -s /data/tern/tls/server.crt ] || [ ! -s /data/tern/tls/server.key ]; then
+      openssl req -x509 -newkey rsa:2048 -nodes -days 825 \
+        -subj '/CN=ternos.local' \
+        -keyout /data/tern/tls/server.key -out /data/tern/tls/server.crt >/dev/null 2>&1 || exit 1
+      chmod 600 /data/tern/tls/server.key
+    fi
+    if [ -x "$DAEMON" ] && ! kill -0 "$(cat "$PIDFILE" 2>/dev/null)" 2>/dev/null; then
+      "$DAEMON" >> /var/log/tern/agent.log 2>&1 &
+      echo $! > "$PIDFILE"
+      sleep 1
+    fi
+    if [ -s /data/tern/first-login.txt ]; then
+      {
+        echo
+        echo '============================================================'
+        echo ' TernOS first-boot administrator password'
+        cat /data/tern/first-login.txt
+        echo ' Open https://<NAS-IP>:8443 from another computer.'
+        echo ' Change this password in Settings after signing in.'
+        echo '============================================================'
+      } > /dev/tty1 2>/dev/null || true
+    fi
+    ;;
+  stop)
+    if [ -s "$PIDFILE" ]; then kill "$(cat "$PIDFILE")" 2>/dev/null || true; rm -f "$PIDFILE"; fi
+    ;;
+  restart) "$0" stop; "$0" start ;;
+  *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac

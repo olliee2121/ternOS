@@ -1,0 +1,103 @@
+name: Build TernOS ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    paths:
+      - 'tern-external/**'
+      - 'scripts/**'
+      - '.github/workflows/build-iso.yml'
+      - 'docs/manual/**'
+      - 'Makefile'
+      - 'README.md'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ternos-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-x86_64-iso:
+    name: Build x86_64 bootable ISO
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Buildroot host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential gcc g++ make bash perl patch cpio rsync bc file unzip wget git python3 \
+            libncurses-dev libssl-dev libelf-dev flex bison pkg-config xorriso \
+            grub-pc-bin grub-efi-amd64-bin mtools
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+
+      - name: Cache Buildroot downloads
+        uses: actions/cache@v4
+        with:
+          path: .dl
+          key: buildroot-2026.08.2-${{ runner.os }}-${{ hashFiles('tern-external/configs/tern_x86_64_defconfig') }}
+          restore-keys: |
+            buildroot-2026.08.2-${{ runner.os }}-
+
+      - name: Download pinned Buildroot source
+        run: |
+          mkdir -p .build
+          curl -fL https://buildroot.org/downloads/buildroot-2026.08.2.tar.xz -o .build/buildroot-2026.08.2.tar.xz
+          tar -xJf .build/buildroot-2026.08.2.tar.xz -C .build
+
+      - name: Configure TernOS
+        env:
+          BR2_EXTERNAL: ${{ github.workspace }}/tern-external
+          BR2_DL_DIR: ${{ github.workspace }}/.dl
+        run: |
+          make -C .build/buildroot-2026.08.2 O="$GITHUB_WORKSPACE/output" tern_x86_64_defconfig
+
+      - name: Build the ISO
+        env:
+          BR2_EXTERNAL: ${{ github.workspace }}/tern-external
+          BR2_DL_DIR: ${{ github.workspace }}/.dl
+        run: |
+          JOBS="$(nproc)"
+          if [ "$JOBS" -gt 8 ]; then JOBS=8; fi
+          make -C .build/buildroot-2026.08.2 O="$GITHUB_WORKSPACE/output" -j"$JOBS"
+          test -s output/images/ternos-x86_64.iso
+          (cd output/images && sha256sum -c ternos-x86_64.iso.sha256)
+
+      - name: Upload ISO build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ternos-x86_64-iso
+          path: |
+            output/images/ternos-x86_64.iso
+            output/images/ternos-x86_64.iso.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Attach ISO to tagged GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release create "$TAG_NAME" \
+              output/images/ternos-x86_64.iso \
+              output/images/ternos-x86_64.iso.sha256 \
+              --title "TernOS $TAG_NAME" \
+              --notes "Automated x86_64 ISO build for $TAG_NAME. Review the manual and release notes before installing."
+          else
+            gh release upload "$TAG_NAME" \
+              output/images/ternos-x86_64.iso \
+              output/images/ternos-x86_64.iso.sha256 \
+              --clobber
+          fi

@@ -1,0 +1,9 @@
+.build/
+output/
+*.img
+*.qcow2
+*.raw
+*.iso
+*.iso.sha256
+.DS_Store
+Thumbs.db

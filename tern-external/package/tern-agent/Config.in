@@ -1,0 +1,7 @@
+config BR2_PACKAGE_TERN_AGENT
+	bool "tern-agent"
+	depends on BR2_PACKAGE_HOST_GO_TARGET_ARCH_SUPPORTS
+	select BR2_PACKAGE_CA_CERTIFICATES
+	help
+	  TernOS web management API and dashboard server. Uses only the Go
+	  standard library and manages Docker Compose, QEMU, and NAS files.

@@ -1,0 +1,55 @@
+name: Validate TernOS source and website
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'tern-external/package/tern-agent/**'
+      - 'tern-external/board/**'
+      - 'connect-site/**'
+      - '.github/workflows/website-check.yml'
+      - 'README.md'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: Test NAS management agent
+        working-directory: tern-external/package/tern-agent/src
+        run: |
+          go test ./...
+          go vet ./...
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check browser JavaScript
+        run: |
+          for file in connect-site/assets/*.js; do
+            node --input-type=module --check < "$file"
+          done
+          node --check tern-external/board/tern/x86_64/rootfs-overlay/usr/share/tern/web/app.js
+
+      - name: Check shell scripts
+        run: |
+          for file in tern-external/board/tern/x86_64/rootfs-overlay/etc/init.d/S* \
+                      tern-external/board/tern/x86_64/rootfs-overlay/usr/bin/tern-* \
+                      tern-external/board/tern/x86_64/post-build.sh \
+                      tern-external/board/tern/x86_64/post-image.sh \
+                      scripts/build-iso.sh scripts/create-data-disk.sh scripts/push-to-github.sh; do
+            sh -n "$file"
+          done
+          bash -n scripts/run-qemu.sh

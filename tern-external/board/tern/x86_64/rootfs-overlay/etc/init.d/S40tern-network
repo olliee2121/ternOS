@@ -1,0 +1,30 @@
+#!/bin/sh
+# Bring up wired links using DHCP. Wi-Fi can be configured with wpa_supplicant.
+case "$1" in
+  start)
+    mkdir -p /var/run
+    for path in /sys/class/net/*; do
+      [ -e "$path" ] || continue
+      iface="${path##*/}"
+      [ "$iface" = lo ] && continue
+      ip link set "$iface" up 2>/dev/null || true
+      if [ -f /etc/wpa_supplicant.conf ] && command -v wpa_supplicant >/dev/null 2>&1; then
+        if iw dev "$iface" info >/dev/null 2>&1; then
+          wpa_supplicant -B -i "$iface" -c /etc/wpa_supplicant.conf >/dev/null 2>&1 || true
+        fi
+      fi
+      if ! ip -4 addr show dev "$iface" | grep -q 'inet '; then
+        udhcpc -b -i "$iface" -p "/var/run/udhcpc.$iface.pid" -s /usr/share/udhcpc/default.script >/dev/null 2>&1 || true
+      fi
+    done
+    ;;
+  stop)
+    for pidfile in /var/run/udhcpc.*.pid; do
+      [ -f "$pidfile" ] || continue
+      kill "$(cat "$pidfile")" 2>/dev/null || true
+      rm -f "$pidfile"
+    done
+    ;;
+  restart) "$0" stop; "$0" start ;;
+  *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac

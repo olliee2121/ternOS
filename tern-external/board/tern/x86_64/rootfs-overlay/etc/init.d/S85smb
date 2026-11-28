@@ -1,0 +1,27 @@
+#!/bin/sh
+# Initialise one authenticated NAS user on first boot, then start Samba.
+case "$1" in
+  start)
+    [ -f /data/tern/ultra-low-power ] && exit 0
+    [ -f /data/tern/disable-smb ] && exit 0
+    mkdir -p /data/shares /var/log/samba /data/tern/samba/private /data/tern/samba/state /data/tern/samba/cache /data/tern/samba/lock
+    if [ ! -f /data/tern/smb-initialized ] && [ -s /data/tern/first-login.txt ]; then
+      password="$(cat /data/tern/first-login.txt)"
+      if printf '%s\n%s\n' "$password" "$password" | smbpasswd -s -a tern >/dev/null 2>&1; then
+        touch /data/tern/smb-initialized
+      else
+        echo 'TernOS: could not initialize SMB credentials' >&2
+      fi
+      unset password
+    fi
+    chown -R tern:users /data/shares 2>/dev/null || chown -R tern /data/shares
+    chmod 0700 /data/tern/samba/private
+    smbd -D
+    nmbd -D
+    ;;
+  stop)
+    killall smbd nmbd 2>/dev/null || true
+    ;;
+  restart) "$0" stop; "$0" start ;;
+  *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac
