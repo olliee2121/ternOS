@@ -62,7 +62,9 @@ BR2_PACKAGE_OPENSSH_SERVER=y
 BR2_PACKAGE_OPENSSH_KEY_UTILS=y
 BR2_PACKAGE_OPENSSL=y
 BR2_PACKAGE_CA_CERTIFICATES=y
-BR2_PACKAGE_CURL=y
+# Buildroot renamed BR2_PACKAGE_CURL to the current libcurl symbols.
+BR2_PACKAGE_LIBCURL=y
+BR2_PACKAGE_LIBCURL_CURL=y
 
 # Docker Engine is lazy-started; Compose can manage multiple containers/stacks.
 BR2_PACKAGE_DOCKER_ENGINE=y
