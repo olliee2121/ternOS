@@ -8,6 +8,8 @@ on:
       - 'tern-external/package/tern-agent/**'
       - 'tern-external/board/**'
       - 'connect-site/**'
+      - 'site/**'
+      - '.github/workflows/build-iso.yml'
       - '.github/workflows/website-check.yml'
       - 'README.md'
 
@@ -38,7 +40,7 @@ jobs:
 
       - name: Check browser JavaScript
         run: |
-          for file in connect-site/assets/*.js; do
+          for file in site/assets/*.js connect-site/assets/*.js; do
             node --input-type=module --check < "$file"
           done
           node --check tern-external/board/tern/x86_64/rootfs-overlay/usr/share/tern/web/app.js

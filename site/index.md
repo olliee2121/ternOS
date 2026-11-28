@@ -9,7 +9,7 @@ title: TernOS | NAS and VM appliance
 <p class="lead">TernOS is a purpose-built x86_64 NAS and virtualisation system with a browser-based control center. Manage it from the server, a laptop, or your phone on the same trusted network.</p>
 
 <div class="actions">
-  <a class="button" data-gh-action="build-iso.yml" href="https://github.com">Build ISO on GitHub</a>
+  <a class="button" href="{{ '/build/' | relative_url }}">Open cloud build console</a>
   <a class="button secondary" data-gh-release href="https://github.com">Download latest release</a>
   <a class="button tertiary" href="{{ '/manual/' | relative_url }}">Read the manual</a>
   <a class="button tertiary" href="https://headless-hzpkppultqy-olliee2121-140a.wix-site-host.com/">Open TernOS Connect</a>
@@ -23,13 +23,9 @@ title: TernOS | NAS and VM appliance
   <section class="card"><span class="tag">LOW POWER</span><h3>Ultra-low-power mode</h3><p>Pause optional services and wake from the website or the physical power/sleep button.</p></section>
 </div>
 
-## Build your ISO
+## Build your ISO in the cloud
 
-1. Create a new GitHub repository and upload this source tree.
-2. Enable Pages in **Settings → Pages → Build and deployment → GitHub Actions**.
-3. Press **Build ISO on GitHub** above, then select **Run workflow**.
-4. Open the finished run and download the `ternos-x86_64-iso` artifact. Tag builds also attach the ISO to a GitHub Release.
-5. Write the ISO to a USB drive with Rufus or balenaEtcher and boot your x86_64 machine.
+Open the [TernOS cloud build console]({{ '/build/' | relative_url }}). It links to the GitHub Actions builder and displays recent build status for a public repository. You can start a build from GitHub without setting up a local Linux build host. The completed run provides the ISO, checksum, build metadata and diagnostic logs. Version tags can publish a GitHub Release automatically.
 
 <div class="note"><strong>Early engineering build:</strong> this is a source project and an automated ISO pipeline, not a fully validated production NAS. The first release is headless, needs a separate persistent disk labelled <code>TERN_DATA</code>, and does not include a guided disk installer or browser VM console. The Wix portal connects directly to the NAS over your LAN or private VPN; it is not a cloud relay. Review the manual before installing.</div>
 

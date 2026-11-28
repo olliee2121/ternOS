@@ -8,9 +8,9 @@ It is not a Debian, Ubuntu, Fedora, Arch, or other distro remix. The image is as
 
 - `tern-external/`: TernOS Buildroot external tree, x86_64 kernel fragment, GRUB menu, root filesystem overlay, Go management agent, and defconfig.
 - `docs/manual/`: the full manual, also installed inside the management dashboard.
-- `site/`: GitHub Pages home page with build and release links.
+- `site/`: GitHub Pages home page, manual and live cloud-build dashboard.
 - `connect-site/`: Wix-hosted TernOS Connect portal source (member sign-in, private NAS pairing, browser uploads, VM/ISO and Docker management).
-- `.github/workflows/build-iso.yml`: build the ISO in GitHub Actions and publish it as an artifact. Tag builds also create a GitHub Release.
+- `.github/workflows/build-iso.yml`: build the ISO in GitHub Actions, publish an artifact and diagnostics, and create GitHub Releases from version tags.
 - `.github/workflows/pages.yml`: publish the documentation site.
 - `.github/workflows/website-check.yml`: validate Go code, website JavaScript and shell scripts on pushes and pull requests.
 - `scripts/build-iso.sh`: local Linux build script.
@@ -51,8 +51,8 @@ Open [TernOS Connect](https://headless-hzpkppultqy-olliee2121-140a.wix-site-host
 1. Create a new empty GitHub repository.
 2. Extract this project into it, or use `scripts/push-to-github.sh https://github.com/OWNER/REPOSITORY.git` from a local clone.
 3. Enable **Settings → Pages → Build and deployment → Source → GitHub Actions**.
-4. Open **Actions → Build TernOS ISO → Run workflow**.
-5. Download `ternos-x86_64-iso` from the completed workflow run. On a tag push, the ISO is also attached to the GitHub Release.
+4. Visit the generated Pages site and open **Cloud build console**, or open **Actions → Build TernOS ISO → Run workflow**.
+5. Download `ternos-x86_64-iso` from the completed workflow run. If a build fails, download `ternos-build-diagnostics`. A version tag publishes the ISO to a GitHub Release.
 6. Write the ISO to a USB drive using Rufus or balenaEtcher, boot the target PC, and follow [the installation and first-boot guide](docs/manual/installation.md).
 
 Read [the full documentation](docs/manual/index.md) before using it as a NAS on a network. See [ultra-low-power mode](docs/manual/low-power.md) for the service-pause and recovery workflow.

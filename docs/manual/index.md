@@ -5,6 +5,7 @@ TernOS is a small, source-built server appliance with three jobs: share files, r
 ## Manual sections
 
 - [Installation and first boot](installation.md)
+- [Build locally or in the cloud](building.md)
 - [Using the dashboard and TernOS Connect](dashboard.md)
 - [NAS shares and storage](nas-storage.md)
 - [Docker, Compose and app compatibility](containers.md)

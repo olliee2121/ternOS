@@ -49,8 +49,19 @@ The QEMU helper exposes the dashboard on host TCP port 8443 and SMB on host port
 
 Buildroot is the build framework, not the source of a prebuilt distro base. It compiles the chosen kernel and userspace packages into TernOS's root filesystem.
 
-## CI and releases
+## Online cloud builds
 
-The GitHub Actions workflow runs on demand from Actions → Build TernOS ISO → Run workflow. It uploads `ternos-x86_64.iso` and its SHA-256 checksum as an artifact. Pushing a version tag such as `v0.1.0` additionally creates a GitHub Release with the ISO attached.
+TernOS includes a GitHub Actions builder, so the ISO can be compiled on a hosted Ubuntu 24.04 runner without a local Linux machine.
 
-The build is substantial and can take time. If an upstream package or toolchain change breaks the build, inspect the failing job log, then open a PR with the fix. Never label an ISO as tested on physical hardware unless it has actually been boot-tested there.
+1. Push the source tree to a GitHub repository and make sure Actions are enabled.
+2. Open the repository's **Actions** tab and choose **Build TernOS ISO**.
+3. Press **Run workflow**, choose the branch or version tag, and start the run. Leave **Publish a GitHub Release** off for a normal test build.
+4. When the run completes, download the `ternos-x86_64-iso` artifact. It contains the ISO, checksum and build metadata.
+5. When diagnosing a failure, download `ternos-build-diagnostics`; it contains the build log and metadata generated before the failure.
+
+The [cloud build console]({{ '/build/' | relative_url }}) on the GitHub Pages site displays recent runs for public repositories and links directly to the workflow. It does not store a GitHub token. Starting a build requires a GitHub account with write access to the repository.
+
+A push to `main` that changes build-relevant source files starts a build. Matching pull requests are built as well. Pushing a version tag such as `v0.2.0` builds the ISO and publishes a GitHub Release. A manual run can publish a release only when it is started from a `v*` tag and the release option is enabled.
+
+The ISO artifact is retained for 30 days and diagnostics for 14 days. Versioned GitHub Releases are the long-term download location. GitHub-hosted runner availability and usage limits depend on the repository and account. A successful cloud compilation and checksum are not proof of physical hardware compatibility; boot-test the ISO before relying on it.
+
